@@ -65,12 +65,19 @@ const SCENARIO_FEATURES = {
     dyson: ['STAR', 'DYSON'],
     crab: ['NEUTRON', 'CRAB'],
     webb: ['CRAFT', 'WEBB'],
+    voyager: ['CRAFT', 'VOYAGER'],
     cassini: ['PLANET', 'CRAFT', 'CASSINI'],
+    perseverance: ['CRAFT', 'GROUND', 'MARS'],
     apollo: ['EARTH', 'CRAFT', 'GROUND', 'APOLLO'],
     hubble: ['EARTH', 'CRAFT', 'HUBBLE'],
     starship: ['EARTH', 'CRAFT', 'STARSHIP'],
+    'new-horizons': ['CRAFT', 'PLUTO'],
+    parker: ['CRAFT', 'PARKER'],
     juno: ['CRAFT', 'JUNO'],
     galileo: ['CRAFT', 'GROUND', 'GALILEO'],
+    huygens: ['CRAFT', 'GROUND', 'TITAN'],
+    rosetta: ['CRAFT', 'COMET'],
+    venera: ['CRAFT', 'GROUND', 'VENERA'],
     magnetar: ['NEUTRON', 'MAGNETAR', 'SHEET'],
     supernova: ['STAR', 'NEUTRON', 'EVENTS'],
     merger: ['BLACK_HOLE', 'DISK', 'SHEET'],
@@ -99,22 +106,32 @@ const SCENARIO_BACKDROPS = {
     pillars: ['PLANE'],
     bigbang: [],
     birth: ['NEBULA', 'YOUNG'],
+    perseverance: [],
     apollo: [],
     galileo: [],
+    huygens: [],
+    venera: [],
 };
 export const PAIR_STAND_INS = {'quasar': 'black-hole', 'dyson': 'star', 'crab': 'neutron-star'};
 const CRAFTS = {
     webb: {distance: 12.5, lift: 0.35, light: [0.35, -0.75, 0.55]},
+    voyager: {distance: 19, lift: 0.15, light: [-0.9, 0.3, 0.35]},
     cassini: {distance: 15, lift: 0.05, light: [0.6, 0.3, 0.75], glow: [0.72, 0.68, 0.62],
         body: {kind: 'planet', position: [-30, -7, -72], scale: 5}},
+    perseverance: {distance: 7.5, lift: 0.05, light: [-1, 0.5, 0.45]},
     apollo: {distance: 21, lift: -0.02, light: [-0.8, 0.3, 0.55],
         body: {kind: 'earth', position: [-24, 12, -84], scale: 1.8}},
     hubble: {distance: 10.5, lift: 0.2, light: [0.9, 0.35, -0.25], glow: [0.13, 0.14, 0.17], calm: 1,
         body: {kind: 'earth', position: [-75, -70, -40], scale: 22}},
     starship: {distance: 10.5, lift: 0.2, light: [0.9, 0.35, -0.25], glow: [0.13, 0.14, 0.17], calm: 1,
         body: {kind: 'earth', position: [-75, -75, -35], scale: 22}},
+    'new-horizons': {distance: 8.5, lift: 0.1, light: [1, 0.25, -0.1]},
+    parker: {distance: 7, lift: 0.1, light: [0.85, -0.1, -0.55]},
     juno: {distance: 12, lift: 0.35, light: [-0.95, 0.3, -0.1]},
     galileo: {distance: 9, lift: 0.02, light: [0.8, 0.55, 0.6]},
+    huygens: {distance: 6, lift: 0.35, light: [-0.5, 0.7, 0.3]},
+    rosetta: {distance: 17, lift: 0.15, light: [-0.9, 0.35, 0.15]},
+    venera: {distance: 6.5, lift: 0.2, light: [0.3, 1, 0.4]},
 };
 const CRAFT_PERIOD = 240;
 
@@ -467,12 +484,19 @@ export class Scene {
             this._crab(state);
             break;
         case 'webb':
+        case 'voyager':
         case 'cassini':
+        case 'perseverance':
         case 'apollo':
         case 'hubble':
         case 'starship':
+        case 'new-horizons':
+        case 'parker':
         case 'juno':
         case 'galileo':
+        case 'huygens':
+        case 'rosetta':
+        case 'venera':
             this._craft(state);
             break;
         case 'spiral':

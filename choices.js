@@ -27,7 +27,6 @@ export const SPACECRAFT = [
     ['rosetta', 'Rosetta and Philae at a comet'],
     ['perseverance', 'Perseverance on Mars'],
     ['apollo', 'Apollo on the Moon'],
-    ['venera', 'Venera 13 on Venus'],
 ];
 
 export const GALAXIES = [

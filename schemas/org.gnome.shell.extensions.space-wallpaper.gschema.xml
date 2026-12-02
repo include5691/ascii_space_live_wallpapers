@@ -23,7 +23,6 @@
         <choice value="rosetta"/>
         <choice value="perseverance"/>
         <choice value="apollo"/>
-        <choice value="venera"/>
       </choices>
       <default>'webb'</default>
       <summary>The spacecraft scene</summary>

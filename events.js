@@ -74,7 +74,6 @@ const SCENARIO_FEATURES = {
     parker: ['CRAFT', 'PARKER'],
     galileo: ['CRAFT', 'GROUND', 'GALILEO'],
     rosetta: ['CRAFT', 'COMET'],
-    venera: ['CRAFT', 'GROUND', 'VENERA'],
     magnetar: ['NEUTRON', 'MAGNETAR', 'SHEET'],
     supernova: ['STAR', 'NEUTRON', 'EVENTS'],
     merger: ['BLACK_HOLE', 'DISK', 'SHEET'],
@@ -106,7 +105,6 @@ const SCENARIO_BACKDROPS = {
     perseverance: [],
     apollo: [],
     galileo: [],
-    venera: [],
 };
 export const PAIR_STAND_INS = {'quasar': 'black-hole', 'dyson': 'star', 'crab': 'neutron-star'};
 const CRAFTS = {
@@ -123,7 +121,6 @@ const CRAFTS = {
     parker: {distance: 7, lift: 0.1, light: [0.85, -0.1, -0.55]},
     galileo: {distance: 9, lift: 0.02, light: [0.8, 0.55, 0.6]},
     rosetta: {distance: 17, lift: 0.15, light: [-0.9, 0.35, 0.15]},
-    venera: {distance: 6.5, lift: 0.2, light: [0.3, 1, 0.4]},
 };
 const CRAFT_PERIOD = 240;
 
@@ -485,7 +482,6 @@ export class Scene {
         case 'parker':
         case 'galileo':
         case 'rosetta':
-        case 'venera':
             this._craft(state);
             break;
         case 'spiral':

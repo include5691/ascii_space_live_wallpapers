@@ -8,6 +8,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {SAMPLES_PER_CELL, SpaceFrame} from './frame.js';
 import {ASCII_SHADER, sceneShader} from './shader.js';
+import {StarSplat} from './stars.js';
 
 const ROUNDED_CLIP_DECLARATIONS = `
 uniform vec4 bounds;
@@ -142,6 +143,7 @@ export const SpaceContent = GObject.registerClass({
         this._sceneFramebuffer = null;
         this._texture = null;
         this._framebuffer = null;
+        this._starSplat = null;
         this._dirty = true;
     }
 
@@ -252,6 +254,7 @@ export const SpaceContent = GObject.registerClass({
         this._framebuffer = null;
         this._texture = null;
         this._galaxyTexture = null;
+        this._starSplat = null;
         this._dirty = true;
     }
 
@@ -299,9 +302,8 @@ export const SpaceContent = GObject.registerClass({
             target.pipeline.set_uniform_1i(target.pipeline.get_uniform_location('galaxy_map'), 2);
             target.galaxyTexture = this._galaxyTexture;
         }
-        const {columns, rows} = this._frame.grid;
-        this._galaxyTexture.set_region(0, 0, 0, 0, columns, rows, columns, rows,
-            Cogl.PixelFormat.RGBA_8888, columns * 4, this._frame.galaxyPixels(particles, camera));
+        this._starSplat ??= new StarSplat(this._context, this._galaxyTexture);
+        this._starSplat.draw(particles, this._frame.starProjection(particles, camera));
         this._galaxyBlank = particles.count ? null : this._galaxyTexture;
     }
 });

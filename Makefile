@@ -1,6 +1,6 @@
 UUID := space-wallpaper@include5691.github.io
 BUNDLE := $(UUID).shell-extension.zip
-MODULES := coverage.js renderer.js frame.js options.js choices.js events.js shader.js sky.js galaxy.js debris.js cosmos.js birth.js
+MODULES := coverage.js renderer.js stars.js frame.js options.js choices.js events.js shader.js sky.js galaxy.js debris.js cosmos.js birth.js
 SOURCES := metadata.json extension.js prefs.js $(MODULES) README.md $(wildcard textures/*.png) $(wildcard schemas/*.xml)
 WALLPAPER_ENGINE := build/wallpaper-engine
 ESBUILD := npx --yes esbuild@0.28.2

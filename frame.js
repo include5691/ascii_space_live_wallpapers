@@ -12,8 +12,8 @@ const PITCH_LIMIT = Math.PI * 0.45;
 const ZOOM_SMOOTHING = 0.12;
 const CELL_WIDTH = 6;
 const CELL_HEIGHT = 9;
-const GALAXY_GAIN = 0.014;
-const GALAXY_RANGE = 4;
+export const GALAXY_GAIN = 0.014;
+export const GALAXY_RANGE = 4;
 const BACKGROUND_FEATURES = {'milky-way': ['MILKY_WAY'], 'nebula': ['NEBULA']};
 const PLACEHOLDER_BODY = {kind: 'star', position: [0, 0, 0], scale: 1, disk: [0, 0, 0]};
 const LETTERS = 'ACEHIJMNPRSTUVY';
@@ -65,7 +65,7 @@ function lensed(spot, center, mass, fov, aspect) {
     return {...spot, x: center.x + dx / (2 * aspect), y: center.y - dy / 2};
 }
 
-function splatParticles({count, positions, colors, occluder}, camera, {columns, rows, aspect}, light) {
+function starProjection(occluder, camera, aspect) {
     const {origin, forward, rolledRight, rolledUp} = cameraBasis(camera);
     const {fov} = camera;
     const toScreen = point => {
@@ -74,17 +74,22 @@ function splatParticles({count, positions, colors, occluder}, camera, {columns, 
         return {depth, x: dot(relative, rolledRight) / (depth * fov), y: dot(relative, rolledUp) / (depth * fov)};
     };
     const shadow = occluder ? toScreen(occluder.center) : null;
-    const shadowDepth = shadow ? shadow.depth : Infinity;
-    const shadowX = shadow ? shadow.x : 0;
-    const shadowY = shadow ? shadow.y : 0;
     const shadowRadius = shadow ? occluder.radius / (shadow.depth * fov) : 0;
-    const shadowRadiusSquared = shadowRadius ** 2;
+    return {
+        origin, forward, right: rolledRight, up: rolledUp, fov,
+        doubleAspect: 2 * aspect,
+        nearest: camera.distance / 2,
+        shadow: shadow ? [shadow.x, shadow.y, shadow.depth, shadowRadius ** 2] : [0, 0, Infinity, 0],
+    };
+}
+
+function splatParticles({count, positions, colors, occluder}, camera, {columns, rows, aspect}, light) {
+    const {origin, forward, right, up, fov, doubleAspect, nearest, shadow} = starProjection(occluder, camera, aspect);
+    const [shadowX, shadowY, shadowDepth, shadowRadiusSquared] = shadow;
     const [originX, originY, originZ] = origin;
     const [forwardX, forwardY, forwardZ] = forward;
-    const [rightX, rightY, rightZ] = rolledRight;
-    const [upX, upY, upZ] = rolledUp;
-    const nearest = camera.distance / 2;
-    const doubleAspect = 2 * aspect;
+    const [rightX, rightY, rightZ] = right;
+    const [upX, upY, upZ] = up;
     const stride = columns * 3;
     for (let index = 0; index < count; index++) {
         const o = index * 3;
@@ -260,6 +265,10 @@ export class SpaceFrame {
             ...this._labels(scene, camera),
         ];
         return {sceneUniforms, asciiUniforms, particles: scene.particles, camera};
+    }
+
+    starProjection(particles, camera) {
+        return starProjection(particles.occluder, camera, this.grid.aspect);
     }
 
     galaxyPixels(particles, camera) {

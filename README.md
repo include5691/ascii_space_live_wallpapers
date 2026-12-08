@@ -179,7 +179,7 @@ GPU time per frame on an Intel Arc B390 with a 3120×2080 screen and the default
 
 At 30 fps that is 2 – 6 % of the GPU. The Milky Way adds about 0.3 ms.
 
-Deep sky mode also moves its stars on the CPU: about 3 ms per frame and monitor on a 1560×1040 screen with character size 1.
+Deep sky mode also moves its stars on the CPU: 0.3 – 1.5 ms per frame and monitor at full clock speed, about three times more when the CPU idles between frames at 30 fps. The GPU draws them.
 
 The shader is compiled only with the parts the current scene needs, so the first frame after login or after changing the scene compiles in 0.2 – 1 s instead of about 6 s. Mesa caches the result, so later logins with the same settings skip it.
 
@@ -189,7 +189,7 @@ The shader is compiled only with the parts the current scene needs, so the first
 2. The child shows a `Clutter.Content` shared by every background on the same monitor.
 3. A timer marks the content dirty. On the next paint it renders two offscreen passes once.
 4. The scene pass is built for the current scene: only the objects, effects and sky it uses are compiled in. It traces 2×2 light rays per character cell. Each ray is stepped through the bending of space around every black hole and neutron star, and the pass finds where it crosses a disk. The disks are colored with noise, heat and Doppler shift. A neutron star has a glowing surface and two pulsar beams along its tilted, spinning magnetic axis. A star's own light bending is too small to see, so rays pass it straight until they hit its surface.
-5. In deep sky mode, the CPU moves the stars, projects them onto the character grid and uploads their light as a small texture that the scene pass adds.
+5. In deep sky mode, the CPU moves the stars and uploads their positions and colors. The GPU draws each star as a point into a float texture the size of the character grid, splits its light between the four nearest cells, and tone maps it into the small texture that the scene pass adds. Wallpaper Engine does the same splat on the CPU.
 6. The ASCII pass picks a character for each cell by brightness and draws it from a 5×7 bitmap font, in the cell's color.
 7. Each background draws the result, with the rounded corners the overview uses.
 8. While the screen is locked, the timer stops and the camera resets to the default view. The lock screen blur is turned off.
@@ -201,7 +201,8 @@ The shader is compiled only with the parts the current scene needs, so the first
 | `extension.js` | Hooks into backgrounds, timer, settings, window cover check, lock screen |
 | `coverage.js` | Checks whether window rectangles together cover the work area |
 | `renderer.js` | Cogl offscreen passes and the background view |
-| `frame.js` | Per-frame shader uniforms, camera and cursor easing, planet labels, galaxy star splatting |
+| `stars.js` | GPU splat of deep sky stars onto the character grid |
+| `frame.js` | Per-frame shader uniforms, camera and cursor easing, planet labels, star projection and the CPU star splat |
 | `options.js` | Settings to render options |
 | `choices.js` | Choices shown in the settings |
 | `events.js` | Object layout, orbits, lighting, pair events, the star life cycles and the magnetar |

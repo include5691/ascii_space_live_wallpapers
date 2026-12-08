@@ -7,6 +7,7 @@ const ARM_START = 0.12;
 const ARM_PITCH = 0.32;
 const SPIRAL_PERIOD = 90;
 const PATTERN_SPEED = 0.02;
+const SPIRAL_ORBIT_STRIDE = 7;
 
 const COLLISION_DISK_STARS = 3200;
 const COLLISION_BULGE_STARS = 500;
@@ -54,6 +55,7 @@ const HALPHA_COLOR = [0.75, 0.85, 0.35];
 const OIII_COLOR = [0.2, 0.62, 0.95];
 
 const OLD_COLOR = [1, 0.86, 0.66];
+const COMPANION_OLD_COLOR = [0.9, 0.9, 1];
 const YOUNG_COLOR = [0.55, 0.7, 1];
 const NEBULA_COLOR = [1, 0.4, 0.55];
 const BULGE_COLOR = [1, 0.8, 0.55];
@@ -97,41 +99,38 @@ export class SpiralGalaxy {
             arm: random() < 0.5 ? 0 : 1,
             radius: ARM_START + 0.2 + 0.75 * random(),
         }));
-        this._stars = [];
+        const stars = [];
         for (let k = 0; k < SPIRAL_OLD_STARS; k++) {
             const radius = 0.05 + exponentialRadius(random, 0.3, 1.1);
-            this._stars.push({kind: 'old', radius, phase: 2 * Math.PI * random(),
+            stars.push({kind: 'old', radius, phase: 2 * Math.PI * random(),
                 height: gaussian(random) * 0.03 * (1 + radius), glow: 0.4 + 0.5 * random()});
         }
         for (let k = 0; k < SPIRAL_ARM_STARS; k++) {
             const knot = random() < 0.1 ? knots[Math.floor(random() * SPIRAL_KNOTS)] : null;
             const radius = knot ? knot.radius + gaussian(random) * 0.015 : ARM_START + 0.95 * random() ** 0.8;
-            this._stars.push({kind: knot ? 'knot' : 'arm', radius, arm: knot ? knot.arm : random() < 0.5 ? 0 : 1,
+            stars.push({kind: knot ? 'knot' : 'arm', radius, arm: knot ? knot.arm : random() < 0.5 ? 0 : 1,
                 spread: gaussian(random) * (knot ? 0.012 : 0.045) * (0.6 + radius),
                 height: gaussian(random) * 0.012, glow: 0.6 + 0.8 * random()});
         }
         for (let k = 0; k < SPIRAL_BULGE_STARS; k++) {
-            this._stars.push({kind: 'bulge', radius: exponentialRadius(random, 0.08, 0.4) + 0.01,
+            stars.push({kind: 'bulge', radius: exponentialRadius(random, 0.08, 0.4) + 0.01,
                 tilt: Math.acos(2 * random() - 1), node: 2 * Math.PI * random(),
                 phase: 2 * Math.PI * random(), glow: 0.5 + random()});
         }
-        this._stars.forEach((star, index) => {
-            star.rate = 1 / Math.max(star.radius, star.kind === 'bulge' ? 0.15 : 0.18);
+        this._orbits = new Float64Array(this.count * SPIRAL_ORBIT_STRIDE);
+        stars.forEach((star, index) => {
+            const o = index * SPIRAL_ORBIT_STRIDE;
+            this._orbits[o + 3] = 1 / Math.max(star.radius, star.kind === 'bulge' ? 0.15 : 0.18);
             if (star.kind === 'bulge') {
-                star.reach = star.radius * SPIRAL_RADIUS;
-                star.lift = Math.sin(star.tilt) * 0.7;
-                star.cosTilt = Math.cos(star.tilt);
-                star.cosNode = Math.cos(star.node);
-                star.sinNode = Math.sin(star.node);
+                this._orbits.set([star.radius * SPIRAL_RADIUS, Math.sin(star.tilt) * 0.7, star.phase], o);
+                this._orbits.set([Math.cos(star.node), Math.sin(star.node), Math.cos(star.tilt)], o + 4);
                 setColor(this.colors, index, BULGE_COLOR, star.glow * 1.4);
             } else if (star.kind === 'old') {
-                star.reach = star.radius * SPIRAL_RADIUS;
-                star.lift = star.height * SPIRAL_RADIUS;
+                this._orbits.set([star.radius * SPIRAL_RADIUS, star.height * SPIRAL_RADIUS, star.phase], o);
                 setColor(this.colors, index, OLD_COLOR, star.glow);
             } else {
-                star.reach = (star.radius + star.spread) * SPIRAL_RADIUS;
-                star.lift = star.height * SPIRAL_RADIUS;
-                star.angle = star.arm * Math.PI - Math.log(star.radius / ARM_START) / Math.tan(ARM_PITCH);
+                const angle = star.arm * Math.PI - Math.log(star.radius / ARM_START) / Math.tan(ARM_PITCH);
+                this._orbits.set([(star.radius + star.spread) * SPIRAL_RADIUS, star.height * SPIRAL_RADIUS, angle], o);
                 setColor(this.colors, index, star.kind === 'knot' ? NEBULA_COLOR : YOUNG_COLOR,
                     star.glow * (star.kind === 'knot' ? 1.6 : 1));
             }
@@ -140,30 +139,37 @@ export class SpiralGalaxy {
 
     update(time) {
         const positions = this.positions;
+        const orbits = this._orbits;
         const spin = 2 * Math.PI * time / SPIRAL_PERIOD;
         const pattern = PATTERN_SPEED * time;
-        this._stars.forEach((star, index) => {
-            const o = index * 3;
-            if (star.kind === 'arm' || star.kind === 'knot') {
-                const angle = star.angle + pattern;
-                positions[o] = star.reach * Math.cos(angle);
-                positions[o + 1] = star.lift;
-                positions[o + 2] = star.reach * Math.sin(angle);
-                return;
+        const armsEnd = SPIRAL_OLD_STARS + SPIRAL_ARM_STARS;
+        for (let index = 0; index < this.count; index++) {
+            const o = index * SPIRAL_ORBIT_STRIDE;
+            const p = index * 3;
+            const reach = orbits[o];
+            if (index >= SPIRAL_OLD_STARS && index < armsEnd) {
+                const angle = orbits[o + 2] + pattern;
+                positions[p] = reach * Math.cos(angle);
+                positions[p + 1] = orbits[o + 1];
+                positions[p + 2] = reach * Math.sin(angle);
+                continue;
             }
-            const angle = star.phase + spin * star.rate;
-            const x = star.reach * Math.cos(angle);
-            const around = star.reach * Math.sin(angle);
-            if (star.kind === 'old') {
-                positions[o] = x;
-                positions[o + 1] = star.lift;
-                positions[o + 2] = around;
-                return;
+            const angle = orbits[o + 2] + spin * orbits[o + 3];
+            const x = reach * Math.cos(angle);
+            const around = reach * Math.sin(angle);
+            if (index < SPIRAL_OLD_STARS) {
+                positions[p] = x;
+                positions[p + 1] = orbits[o + 1];
+                positions[p + 2] = around;
+                continue;
             }
-            positions[o] = x * star.cosNode - around * star.cosTilt * star.sinNode;
-            positions[o + 1] = around * star.lift;
-            positions[o + 2] = x * star.sinNode + around * star.cosTilt * star.cosNode;
-        });
+            const cosNode = orbits[o + 4];
+            const sinNode = orbits[o + 5];
+            const cosTilt = orbits[o + 6];
+            positions[p] = x * cosNode - around * cosTilt * sinNode;
+            positions[p + 1] = around * orbits[o + 1];
+            positions[p + 2] = x * sinNode + around * cosTilt * cosNode;
+        }
     }
 }
 
@@ -357,20 +363,6 @@ export class GalaxyCollision {
         this._paint();
     }
 
-    _pull(x, y, z, out) {
-        out[0] = out[1] = out[2] = 0;
-        for (const core of this._cores) {
-            const dx = core.position[0] - x;
-            const dy = core.position[1] - y;
-            const dz = core.position[2] - z;
-            const r2 = dx * dx + dy * dy + dz * dz + SOFTENING * SOFTENING;
-            const inverse = 1 / (r2 * Math.sqrt(r2));
-            out[0] += dx * inverse;
-            out[1] += dy * inverse;
-            out[2] += dz * inverse;
-        }
-    }
-
     _step(dt) {
         const [a, b] = this._cores;
         const separation = a.position.map((v, i) => b.position[i] - v);
@@ -390,13 +382,27 @@ export class GalaxyCollision {
         });
 
         const stars = this._stars;
-        const force = [0, 0, 0];
+        const [ax, ay, az] = a.position;
+        const [bx, by, bz] = b.position;
+        const softening = SOFTENING * SOFTENING;
         for (let index = 0; index < this.count; index++) {
             const o = index * 6;
-            this._pull(stars[o], stars[o + 1], stars[o + 2], force);
-            stars[o + 3] += force[0] * dt;
-            stars[o + 4] += force[1] * dt;
-            stars[o + 5] += force[2] * dt;
+            const x = stars[o];
+            const y = stars[o + 1];
+            const z = stars[o + 2];
+            const adx = ax - x;
+            const ady = ay - y;
+            const adz = az - z;
+            const ar2 = adx * adx + ady * ady + adz * adz + softening;
+            const aPull = 1 / (ar2 * Math.sqrt(ar2));
+            const bdx = bx - x;
+            const bdy = by - y;
+            const bdz = bz - z;
+            const br2 = bdx * bdx + bdy * bdy + bdz * bdz + softening;
+            const bPull = 1 / (br2 * Math.sqrt(br2));
+            stars[o + 3] += (adx * aPull + bdx * bPull) * dt;
+            stars[o + 4] += (ady * aPull + bdy * bPull) * dt;
+            stars[o + 5] += (adz * aPull + bdz * bPull) * dt;
             stars[o] += stars[o + 3] * dt;
             stars[o + 1] += stars[o + 4] * dt;
             stars[o + 2] += stars[o + 5] * dt;
@@ -406,25 +412,32 @@ export class GalaxyCollision {
 
     _paint() {
         const burst = Math.min(Math.max((this._time - 9) / 4, 0), 1);
-        const [a, b] = this._cores.map(core => core.position);
-        this._traits.forEach((trait, index) => {
+        const [ax, ay, az] = this._cores[0].position;
+        const [bx, by, bz] = this._cores[1].position;
+        const {positions, colors} = this;
+        const stars = this._stars;
+        const traits = this._traits;
+        for (let index = 0; index < traits.length; index++) {
+            const trait = traits[index];
             const o = index * 6;
-            const x = this._stars[o];
-            const y = this._stars[o + 1];
-            const z = this._stars[o + 2];
-            for (let i = 0; i < 3; i++)
-                this.positions[index * 3 + i] = this._stars[o + i] * COLLISION_SCALE;
-            const reach = Math.min(Math.hypot(x - a[0], y - a[1], z - a[2]), Math.hypot(x - b[0], y - b[1], z - b[2]));
+            const p = index * 3;
+            const x = stars[o];
+            const y = stars[o + 1];
+            const z = stars[o + 2];
+            positions[p] = x * COLLISION_SCALE;
+            positions[p + 1] = y * COLLISION_SCALE;
+            positions[p + 2] = z * COLLISION_SCALE;
+            const reach = Math.min(Math.hypot(x - ax, y - ay, z - az), Math.hypot(x - bx, y - by, z - bz));
             const escape = 1 - Math.min(Math.max((reach - ESCAPE_START) / (ESCAPE_END - ESCAPE_START), 0), 1);
             const tail = (1 + TAIL_GAIN * Math.min(Math.max((reach - 1.2) / 2, 0), 1)) * escape;
             if (trait.bulge)
-                setColor(this.colors, index, BULGE_COLOR, trait.glow * 1.3 * escape);
+                setColor(colors, index, BULGE_COLOR, trait.glow * 1.3 * escape);
             else if (trait.nebula)
-                setColor(this.colors, index, NEBULA_COLOR, trait.glow * (0.3 + 2 * burst) * tail);
+                setColor(colors, index, NEBULA_COLOR, trait.glow * (0.3 + 2 * burst) * tail);
             else if (trait.young)
-                setColor(this.colors, index, YOUNG_COLOR, trait.glow * (0.9 + 0.6 * burst) * tail);
+                setColor(colors, index, YOUNG_COLOR, trait.glow * (0.9 + 0.6 * burst) * tail);
             else
-                setColor(this.colors, index, trait.galaxy ? OLD_COLOR : [0.9, 0.9, 1], trait.glow * 0.8 * tail);
-        });
+                setColor(colors, index, trait.galaxy ? OLD_COLOR : COMPANION_OLD_COLOR, trait.glow * 0.8 * tail);
+        }
     }
 }

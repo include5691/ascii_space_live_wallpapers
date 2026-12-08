@@ -74,44 +74,66 @@ function splatParticles({count, positions, colors, occluder}, camera, {columns, 
         return {depth, x: dot(relative, rolledRight) / (depth * fov), y: dot(relative, rolledUp) / (depth * fov)};
     };
     const shadow = occluder ? toScreen(occluder.center) : null;
+    const shadowDepth = shadow ? shadow.depth : Infinity;
+    const shadowX = shadow ? shadow.x : 0;
+    const shadowY = shadow ? shadow.y : 0;
     const shadowRadius = shadow ? occluder.radius / (shadow.depth * fov) : 0;
+    const shadowRadiusSquared = shadowRadius ** 2;
+    const [originX, originY, originZ] = origin;
+    const [forwardX, forwardY, forwardZ] = forward;
+    const [rightX, rightY, rightZ] = rolledRight;
+    const [upX, upY, upZ] = rolledUp;
+    const nearest = camera.distance / 2;
+    const doubleAspect = 2 * aspect;
+    const stride = columns * 3;
     for (let index = 0; index < count; index++) {
         const o = index * 3;
-        const rx = positions[o] - origin[0];
-        const ry = positions[o + 1] - origin[1];
-        const rz = positions[o + 2] - origin[2];
-        const depth = rx * forward[0] + ry * forward[1] + rz * forward[2];
+        const rx = positions[o] - originX;
+        const ry = positions[o + 1] - originY;
+        const rz = positions[o + 2] - originZ;
+        const depth = rx * forwardX + ry * forwardY + rz * forwardZ;
         if (depth <= 0)
             continue;
         const scale = 1 / (depth * fov);
-        const sx = (rx * rolledRight[0] + ry * rolledRight[1] + rz * rolledRight[2]) * scale;
-        const sy = (rx * rolledUp[0] + ry * rolledUp[1] + rz * rolledUp[2]) * scale;
-        if (shadow && depth > shadow.depth && (sx - shadow.x) ** 2 + (sy - shadow.y) ** 2 < shadowRadius ** 2)
+        const sx = (rx * rightX + ry * rightY + rz * rightZ) * scale;
+        const sy = (rx * upX + ry * upY + rz * upZ) * scale;
+        if (depth > shadowDepth && (sx - shadowX) ** 2 + (sy - shadowY) ** 2 < shadowRadiusSquared)
             continue;
-        const x = (sx / (2 * aspect) + 0.5) * columns - 0.5;
+        const x = (sx / doubleAspect + 0.5) * columns - 0.5;
         const y = (0.5 - sy / 2) * rows - 0.5;
         if (x < -1 || y < -1 || x >= columns || y >= rows)
             continue;
-        const cells = rows / (2 * fov * Math.max(depth, camera.distance / 2));
+        const cells = rows / (2 * fov * Math.max(depth, nearest));
         const weight = GALAXY_GAIN * cells * cells;
         const column = Math.floor(x);
         const row = Math.floor(y);
         const fx = x - column;
         const fy = y - row;
-        addLight(light, columns, rows, column, row, colors, o, weight * (1 - fx) * (1 - fy));
-        addLight(light, columns, rows, column + 1, row, colors, o, weight * fx * (1 - fy));
-        addLight(light, columns, rows, column, row + 1, colors, o, weight * (1 - fx) * fy);
-        addLight(light, columns, rows, column + 1, row + 1, colors, o, weight * fx * fy);
+        const red = colors[o];
+        const green = colors[o + 1];
+        const blue = colors[o + 2];
+        const hasLeft = column >= 0;
+        const hasRight = column + 1 < columns;
+        const cell = row * stride + column * 3;
+        if (row >= 0) {
+            if (hasLeft)
+                addLight(light, cell, red, green, blue, weight * (1 - fx) * (1 - fy));
+            if (hasRight)
+                addLight(light, cell + 3, red, green, blue, weight * fx * (1 - fy));
+        }
+        if (row + 1 < rows) {
+            if (hasLeft)
+                addLight(light, cell + stride, red, green, blue, weight * (1 - fx) * fy);
+            if (hasRight)
+                addLight(light, cell + stride + 3, red, green, blue, weight * fx * fy);
+        }
     }
 }
 
-function addLight(light, columns, rows, column, row, colors, o, share) {
-    if (column < 0 || row < 0 || column >= columns || row >= rows)
-        return;
-    const cell = (row * columns + column) * 3;
-    light[cell] += colors[o] * share;
-    light[cell + 1] += colors[o + 1] * share;
-    light[cell + 2] += colors[o + 2] * share;
+function addLight(light, cell, red, green, blue, share) {
+    light[cell] += red * share;
+    light[cell + 1] += green * share;
+    light[cell + 2] += blue * share;
 }
 
 export class SpaceFrame {

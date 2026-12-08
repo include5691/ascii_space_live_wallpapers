@@ -82,7 +82,7 @@ Light rays bend around the black hole, so the far side of the disk shows up abov
 - Super+Ctrl+scroll zooms from anywhere, with the mouse wheel or two fingers on a touchpad. Plain scrolling on an empty desktop also zooms, but not while a desktop icons extension covers the wallpaper.
 - The zoom is saved.
 - Rendered once per frame and shared by the desktop, the overview and the workspace switcher.
-- Pauses while a maximized or fullscreen window covers the monitor.
+- Pauses while windows cover the whole monitor: a maximized or fullscreen window, tiled windows, or any windows that together hide the desktop.
 - Works with several monitors, each with its own view.
 - The lock screen shows a still, unblurred view.
 
@@ -199,6 +199,7 @@ The shader is compiled only with the parts the current scene needs, so the first
 | File | Purpose |
 | --- | --- |
 | `extension.js` | Hooks into backgrounds, timer, settings, window cover check, lock screen |
+| `coverage.js` | Checks whether window rectangles together cover the work area |
 | `renderer.js` | Cogl offscreen passes and the background view |
 | `frame.js` | Per-frame shader uniforms, camera and cursor easing, planet labels, galaxy star splatting |
 | `options.js` | Settings to render options |
@@ -214,6 +215,7 @@ The shader is compiled only with the parts the current scene needs, so the first
 | `textures/pillars.png` | Pillars of Creation colors, thickness and haze from the Hubble photo |
 | `prefs.js` | Preferences window |
 | `schemas/` | GSettings schema |
+| `tests/` | Unit tests, run with `make test` |
 | `wallpaper-engine/` | Wallpaper Engine page, WebGL 2 renderer, properties and `project.json` generator |
 
 Build a zip for extensions.gnome.org with `make pack`. Build the Wallpaper Engine folder with `make wallpaper-engine`.

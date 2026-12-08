@@ -6,6 +6,7 @@ import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extension
 import * as Background from 'resource:///org/gnome/shell/ui/background.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {isAreaCovered} from './coverage.js';
 import {readOptions} from './options.js';
 import {SpaceContent, releaseTemplates} from './renderer.js';
 
@@ -53,11 +54,12 @@ function isMonitorCovered(index) {
     if (global.display.get_monitor_in_fullscreen(index))
         return true;
 
-    return global.workspace_manager.get_active_workspace().list_windows().some(window =>
-        window.get_monitor() === index &&
-        window.get_window_type() === Meta.WindowType.NORMAL &&
-        window.showing_on_its_workspace() &&
-        window.is_maximized());
+    const covers = global.workspace_manager.get_active_workspace().list_windows()
+        .filter(window =>
+            window.get_window_type() === Meta.WindowType.NORMAL &&
+            window.showing_on_its_workspace())
+        .map(window => window.get_frame_rect());
+    return isAreaCovered(Main.layoutManager.getWorkAreaForMonitor(index), covers);
 }
 
 export default class SpaceWallpaperExtension extends Extension {

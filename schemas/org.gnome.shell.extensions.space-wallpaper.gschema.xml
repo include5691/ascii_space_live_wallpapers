@@ -120,7 +120,7 @@
     </key>
     <key name="pause-when-covered" type="b">
       <default>true</default>
-      <summary>Pause the animation while a maximized or fullscreen window covers the monitor</summary>
+      <summary>Pause the animation while windows cover the whole monitor</summary>
     </key>
     <key name="follow-cursor" type="b">
       <default>true</default>

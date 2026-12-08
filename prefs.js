@@ -123,7 +123,7 @@ export default class SpaceWallpaperPreferences extends ExtensionPreferences {
         const performance = new Adw.PreferencesGroup({title: 'Performance'});
         performance.add(spinRow(settings, 'fps', 'Frame rate', 'Frames per second'));
         performance.add(switchRow(settings, 'pause-when-covered', 'Pause behind windows',
-            'Stop rendering while a maximized or fullscreen window covers the screen'));
+            'Stop rendering while windows cover the whole screen'));
 
         const cursor = new Adw.PreferencesGroup({title: 'Cursor'});
         const sensitivity = spinRow(settings, 'cursor-sensitivity', 'Sensitivity', 'Percent');

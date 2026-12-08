@@ -1,11 +1,11 @@
 UUID := space-wallpaper@include5691.github.io
 BUNDLE := $(UUID).shell-extension.zip
-MODULES := renderer.js frame.js options.js choices.js events.js shader.js sky.js galaxy.js debris.js cosmos.js birth.js
+MODULES := coverage.js renderer.js frame.js options.js choices.js events.js shader.js sky.js galaxy.js debris.js cosmos.js birth.js
 SOURCES := metadata.json extension.js prefs.js $(MODULES) README.md $(wildcard textures/*.png) $(wildcard schemas/*.xml)
 WALLPAPER_ENGINE := build/wallpaper-engine
 ESBUILD := npx --yes esbuild@0.28.2
 
-.PHONY: pack install uninstall clean wallpaper-engine
+.PHONY: pack install uninstall clean wallpaper-engine test
 
 pack: $(BUNDLE)
 
@@ -14,6 +14,9 @@ $(BUNDLE): $(SOURCES)
 
 install: $(BUNDLE)
 	gnome-extensions install --force $(BUNDLE)
+
+test:
+	gjs -m tests/coverage.test.js
 
 uninstall:
 	rm -rf "$${XDG_DATA_HOME:-$$HOME/.local/share}/gnome-shell/extensions/$(UUID)"
